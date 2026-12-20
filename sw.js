@@ -1,8 +1,8 @@
 // Network first for our own files, the cached copy when offline.
 // Google sign-in and Drive calls go to other origins and are not touched.
-const CACHE = 'kolong-visit-v6';
+const CACHE = 'kolong-visit-v7';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/base.css', 'css/app.css',
-  'town.html', 'css/town.css', 'js/town.js', 'js/town-draw.js', 'js/towns.js',
+  'town.html', 'css/town.css', 'js/town.js', 'js/town-draw.js', 'js/towns.js', 'js/anywhere.js', 'js/atlas.js',
   'quick.html', 'css/quick.css', 'js/quick.js', 'js/quick-data.js', 'deed.html', 'css/deed.css', 'js/deed.js', 'js/deeds.js',
   'js/app.js', 'js/config.js', 'js/core.js', 'js/checks.js', 'js/ui.js', 'js/store.js', 'js/drive.js', 'js/shell.js', 'js/homes.js', 'js/photos.js', 'js/list.js', 'js/visit.js',
   ...['main', 'front', 'curious', 'surprised', 'sulky', 'love', 'lying'].map(n => `sprites/${n}.webp`),

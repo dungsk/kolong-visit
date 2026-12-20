@@ -1,14 +1,16 @@
 // town.html: pick a neighbourhood, read a flyer, walk the real streets, say which lines were false.
-// Map files come from OpenStreetMap (towns/). Only the last look at each neighbourhood is kept, on this device.
+// Map files come from OpenStreetMap (towns/), any other place is put together on the spot (anywhere.js, chosen in atlas.js). Only the last look at each neighbourhood is kept, on this device.
 import * as C from './core.js';
 import { TOWNS } from './towns.js';
 import { paintMap, sign, SIZE, INK } from './town-draw.js';
+import { build, mvt, tilesFor } from './anywhere.js';
+import { openAtlas, flyTo, find } from './atlas.js';
 
 const $ = id => document.getElementById(id), KEY = 'kolong-town-v1', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
-const show = (...on) => { for (const s of ['pick', 'walk', 'flyer', 'court', 'done']) $(s).hidden = !on.includes(s); };
+const show = (...on) => { for (const s of ['pick', 'atlas', 'walk', 'flyer', 'court', 'done']) $(s).hidden = !on.includes(s); };
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-let toastT = 0; const toast = s => { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 1800); };
+let toastT = 0; const toast = (s, ms = 1800) => { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, ms); };
 const NAME = { exit: '역', elem: '초등학교', conv: '편의점', mart: '마트', pharm: '약국', park: '공원', hosp: '병원', bar: '술집', road: '큰길', rail: '철길' };
 const AREA = ['bar', 'road', 'rail']; // lines about the surroundings, not about one place
 const pup = new Image(); pup.src = 'sprites/main.webp';
@@ -16,12 +18,13 @@ const pup = new Image(); pup.src = 'sprites/main.webp';
 /* ---------- choosing ---------- */
 function shelf() {
   const had = read();
-  $('towns').replaceChildren(...TOWNS.map(([id, name, where, say]) => {
+  const seoul = t => t[2].startsWith('서울 '), card = ([id, name, where, say]) => {
     const img = el('img'); img.src = `towns/${id}.webp`; img.alt = ''; img.loading = 'lazy'; img.width = 300; img.height = 210;
-    const b = el('button', '', img, el('b', '', name), el('span', '', where), el('span', '', say)); b.type = 'button'; b.dataset.id = id; if (had[id]) b.append(el('i', '', had[id].best + '점'));
+    const gu = where.startsWith('서울 '), b = el('button', '', img, el('b', '', gu ? where.slice(3) : name), el('span', '', gu ? name : where), el('span', '', say)); b.type = 'button'; b.dataset.id = id; if (had[id]) b.append(el('i', '', had[id].best + '점'));
     b.addEventListener('click', () => visit(id)); return el('li', '', b);
-  }));
-  const rows = TOWNS.filter(([id]) => had[id]?.card); $('mine').hidden = !rows.length; if (!rows.length) return;
+  };
+  $('towns').replaceChildren(...TOWNS.filter(seoul).map(card)); $('outside').replaceChildren(...TOWNS.filter(t => !seoul(t)).map(card));
+  const rows = [...TOWNS.filter(([id]) => had[id]?.card), ...Object.entries(had).filter(([, h]) => h.at && h.card).map(([id, h]) => [id, h.name])]; $('mine').hidden = !rows.length; if (!rows.length) return;
   const cols = [['exit', '역'], ['elem', '초등'], ['mart', '마트'], ['park', '공원'], ['hosp', '병원'], ['road', '큰길'], ['bars', '술집']];
   const cell = (c, k) => c[k] == null ? '모름' : k === 'road' ? (c.road > 900 ? '멀다' : c.road + 'm') : k === 'bars' ? c.bars + '곳' : c[k] + '분';
   $('mineTable').replaceChildren(el('thead', '', el('tr', '', el('th', '', '동네'), ...cols.map(([, t]) => el('th', '', t)))), el('tbody', '', ...rows.map(([id, name]) => el('tr', '', el('td', '', name), ...cols.map(([k]) => el('td', '', cell(had[id].card, k)))))));
@@ -29,26 +32,46 @@ function shelf() {
 
 /* ---------- one visit ---------- */
 let G = null, map = null, st = null, paper = null;
+let turn = 0;
 async function visit(id) {
-  toast('지도 펴는 중'); let m;
-  try { const r = await fetch(`towns/${id}.json`); if (!r.ok) throw new Error(r.status); m = await r.json(); } catch (e) { toast('지도를 못 받아 왔어요. 인터넷을 확인해 주세요'); return; }
-  map = m; st = C.streets(m); paper = paintMap(m, 1.5); $('toast').hidden = true; home();
+  const t = TOWNS.find(t => t[0] === id), my = ++turn; toast('지도 펴는 중', 20000); let m;
+  try { m = t[5] ? await json(`towns/${id}.json`) : { ...await surroundings(t[4]), id, name: t[1] }; } catch (e) { if (my === turn) toast('지도를 못 받아 왔어요. 인터넷을 확인해 주세요'); return; }
+  if (my === turn) unfold(m, '#' + id);
+}
+async function explore({ at, name }) { // any point of the country
+  const my = ++turn; toast('지도 펴는 중', 20000); let m;
+  try { m = await surroundings(at); } catch (e) { if (my === turn) toast('지도를 못 받아 왔어요. 인터넷을 확인해 주세요'); return; }
+  if (my === turn) unfold({ ...m, id: 'at' + at.join('_'), name: m.dong || name || '이 동네', free: true }, '#at=' + at.join(','));
+}
+const json = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+let source = null;
+async function surroundings(at) {
+  const url = (await (source ||= json('https://tiles.openfreemap.org/planet').catch(e => { source = null; throw e; }))).tiles[0];
+  const tiles = await Promise.all(tilesFor(at).map(async ({ z, x, y }) => { const r = await fetch(url.replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status); return { x, y, layers: mvt(await r.arrayBuffer()) }; }));
+  return build(tiles, at);
+}
+function unfold(m, hash) {
+  const old = [map, st, paper]; map = m; st = C.streets(m);
+  if (!home()) { [map, st, paper] = old; toast('여기는 길이랑 가게가 지도에 거의 없어요. 사람 사는 데로 옮겨 봐요', 3200); return; }
+  history.replaceState(null, '', hash); $('toast').hidden = true;
 }
 const mid = h => { const p = C.line(h); return [0, 1].map(i => p.reduce((s, q) => s + q[i], 0) / p.length); };
 const dots = p => { const o = []; for (let i = 1; i < p.length; i++) { const [x, y] = p[i - 1], dx = p[i][0] - x, dy = p[i][1] - y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 18)); for (let k = 0; k < n; k++) o.push([x + dx * k / n, y + dy * k / n]); } return o; };
 const near = (l, p) => l.reduce((b, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return d < b.d ? { d, q } : b; }, { d: Infinity, q: null });
-function home() {
-  const houses = (map.a.length >= 5 ? map.a : map.b).filter(h => Math.hypot(h[0], h[1]) < 480); let best = null;
+let painted = null;
+function home() { // false: nothing to check around here
+  const houses = (map.h?.length >= 5 ? map.h : map.a.length >= 5 ? map.a : map.b).filter(h => Math.hypot(h[0], h[1]) < 480); let best = null, fine = false; if (!houses.length || !st.pts.length) return false;
   for (let i = 0; i < 14; i++) { // a home whose flyer has both true and false lines
     const m = mid(houses[Math.random() * houses.length | 0]), at = C.closest(st, m), a = C.around(map, st, at), f = C.flyer(a), good = f.lies >= 2 && f.lies < f.lines.length;
-    if (!best || good) best = { mid: m, at, a, lines: f.lines }; if (good) break;
+    if (!best || good) best = { mid: m, at, a, lines: f.lines }; fine ||= good; if (good) break;
   }
+  if (!map.r.length || best.lines.length < 3 || map.at && map.h && !fine) return false; if (painted !== map) { paper = paintMap(map, 1.5); painted = map; }
   const pos = st.pts[best.at], dist = C.reach(st, best.at);
   G = { ...best, big: map.r.filter(C.bigRoad).flatMap(r => dots(C.line(r, 1))), rail: map.l.flatMap(l => dots(C.line(l))), pos: [...pos], cam: [...pos], node: best.at, path: [], used: 0, seen: new Set(), trail: [], found: {}, cur: 0, z: 0, say: '', sayT: 0, ping: 0, next: 0, face: 1, over: false, round: new Set(), said: {},
     goal: Object.fromEntries(best.lines.map(l => [l.kind, AREA.includes(l.kind) ? [] : C.walks(map, st, dist, l.kind)])), fog: el('canvas') };
   G.goTo = Object.fromEntries(G.lines.map(({ kind: k }) => { const h = st.pts[G.at], n = k === 'bar' ? -1 : k === 'road' || k === 'rail' ? C.closest(st, near(k === 'road' ? G.big : G.rail, h).q || h) : G.goal[k][0].node; return [k, n < 0 ? null : { node: n, back: C.reach(st, n).back }]; }));
   G.fog.width = G.fog.height = 300; const f = G.fog.getContext('2d'); f.fillStyle = '#2e3460'; f.globalAlpha = .95; f.fillRect(0, 0, 300, 300); clear(G.pos, 175); look();
-  $('flyTown').textContent = map.name + ' 급매!'; $('flyLines').replaceChildren(...G.lines.map(l => el('li', '', l.say))); $('townName').textContent = map.name; chips(); sun(); show('walk', 'flyer'); size();
+  $('flyTown').textContent = map.name + ' 급매!'; $('flyLines').replaceChildren(...G.lines.map(l => el('li', '', l.say))); $('townName').textContent = map.name; chips(); sun(); show('walk', 'flyer'); size(); return true;
 }
 function clear([x, y], r) { // lift the fog
   const c = G.fog.getContext('2d'), s = 300 / SIZE, u = (x + SIZE / 2) * s, v = (y + SIZE / 2) * s, g = c.createRadialGradient(u, v, r * s * .5, u, v, r * s); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000');
@@ -129,7 +152,7 @@ function draw() {
   }
   cx.setTransform(d, 0, 0, d, 0, 0); const gone = G.used / C.WALK / C.DAY; if (gone > .45) { cx.globalAlpha = Math.min(.42, (gone - .45) * .78); cx.fillStyle = gone > .8 ? '#3a2468' : '#b4522f'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; }
   const x = (G.pos[0] - G.cam[0]) * Z + W / 2, y = (G.pos[1] - G.cam[1]) * Z + cy; arrow(kind, x, y); if (G.sayT > 0) bubble(G.say, x, y - 66);
-  font('600 11px'); cx.textAlign = 'right'; const c = '© OpenStreetMap 기여자'; cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.strokeText(c, W - 8, H - low - 12); cx.fillStyle = '#333'; cx.fillText(c, W - 8, H - low - 12);
+  font('600 11px'); cx.textAlign = 'right'; const c = (map.h ? 'OpenFreeMap © OpenMapTiles ' : '') + '© OpenStreetMap 기여자'; cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.strokeText(c, W - 8, H - low - 12); cx.fillStyle = '#333'; cx.fillText(c, W - 8, H - low - 12);
 }
 let last = performance.now();
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!G || $('walk').hidden) return; if ($('flyer').hidden) step(dt); draw(); }
@@ -155,12 +178,21 @@ function done() {
   const card = { exit: t(a.exit), elem: t(a.elem), conv: t(a.conv), mart: t(a.mart), pharm: t(a.pharm), hosp: t(a.hosp), park: t(a.park), road: Math.round(a.road), bars: a.barsHere < 3 ? null : a.bars };
   const row = (n, v, small) => el('div', '', el('dt', '', n), el('dd', '', v, ...(small ? [el('small', '', small)] : [])));
   $('card').replaceChildren(...['exit', 'elem', 'conv', 'mart', 'pharm', 'hosp', 'park'].map(k => row(k === 'exit' ? '지하철역' : NAME[k], card[k] == null ? '지도로는 몰라요' : card[k] + '분', k === 'exit' && a.exit ? station(a.exit) : ['elem', 'park'].includes(k) ? a[k]?.place[3] : '')), row('큰길', card.road > 900 ? '안 보임' : card.road + 'm'), row('200m 안 술집', card.bars == null ? '지도로는 몰라요' : card.bars + '곳'));
-  const had = read(), o = had[map.id] || {}; had[map.id] = { best: Math.max(s, o.best || 0), n: (o.n || 0) + 1, card }; try { localStorage.setItem(KEY, JSON.stringify(had)); } catch (e) { /* not kept, the result still shows */ }
+  const had = read(), o = had[map.id] || {}; had[map.id] = { best: Math.max(s, o.best || 0), n: (o.n || 0) + 1, card, ...(map.free && { name: map.name, at: map.at }) }; try { localStorage.setItem(KEY, JSON.stringify(had)); } catch (e) { /* not kept, the result still shows */ }
   show('done'); $('done').scrollTop = 0;
 }
-const leave = () => { G = null; shelf(); show('pick'); };
+const leave = () => { const free = map?.free; G = null; turn++; $('toast').hidden = true; shelf(); if (free) country(); else { history.replaceState(null, '', location.pathname); show('pick'); } };
+async function country() {
+  show('atlas'); history.replaceState(null, '', '#map'); const had = read(); $('hereName').textContent = '지도 여는 중';
+  try { await openAtlas(Object.entries(had).filter(([, h]) => h.card).map(([id, h]) => ({ id, name: h.name, at: h.at, best: h.best })), explore); } catch (e) { show('pick'); toast('지도를 못 열었어요. 잠깐 뒤에 다시 눌러 주세요', 3000); }
+}
+$('country').addEventListener('click', country); $('back').addEventListener('click', () => { turn++; $('toast').hidden = true; history.replaceState(null, '', location.pathname); show('pick'); });
+$('search').addEventListener('submit', async e => {
+  e.preventDefault(); const q = $('q').value.trim(), l = $('hits'); if (!q) return; $('q').blur(); l.replaceChildren(el('li', '', '찾는 중')); l.hidden = false;
+  try { const hits = await find(q); l.replaceChildren(...hits.map(h => { const b = el('button', '', el('b', '', h.name), el('span', '', h.where)); b.type = 'button'; b.addEventListener('click', () => { l.hidden = true; flyTo(...h.at); }); return el('li', '', b); }), ...(hits.length ? [] : [el('li', '', '그런 동네를 못 찾았어요')])); } catch (x) { l.replaceChildren(el('li', '', '지금은 검색이 안 돼요. 지도를 움직여 찾아 주세요')); }
+});
 $('go').addEventListener('click', () => { $('flyer').hidden = true; last = performance.now(); });
 $('judge').addEventListener('click', court); $('stamp').addEventListener('click', done); $('again').addEventListener('click', home); $('other').addEventListener('click', leave); $('quit').addEventListener('click', leave);
 addEventListener('resize', size); shelf(); requestAnimationFrame(frame);
-{ const id = location.hash.slice(1); if (TOWNS.some(t => t[0] === id)) visit(id); }
-window.town = { get G() { return G; }, get map() { return map; }, get st() { return st; }, get Z() { return Z; }, midY, C }; // for tests and the console
+{ const id = location.hash.slice(1), at = id.match(/^at=(3\d\.\d{1,6}),(1[23]\d\.\d{1,6})$/); if (TOWNS.some(t => t[0] === id)) visit(id); else if (id === 'map') country(); else if (at) explore({ at: [+at[1], +at[2]] }); }
+window.town = { get G() { return G; }, get map() { return map; }, get st() { return st; }, get Z() { return Z; }, midY, C, surroundings }; // for tests and the console
