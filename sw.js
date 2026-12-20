@@ -1,6 +1,6 @@
 // Network first for our own files, the cached copy when offline.
 // Google sign-in and Drive calls go to other origins and are not touched.
-const CACHE = 'kolong-visit-v7';
+const CACHE = 'kolong-visit-v8';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/base.css', 'css/app.css',
   'town.html', 'css/town.css', 'js/town.js', 'js/town-draw.js', 'js/towns.js', 'js/anywhere.js', 'js/atlas.js',
   'quick.html', 'css/quick.css', 'js/quick.js', 'js/quick-data.js', 'deed.html', 'css/deed.css', 'js/deed.js', 'js/deeds.js',

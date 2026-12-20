@@ -26,5 +26,6 @@ h1{font-size:clamp(4.6rem,28vw,8rem);font-weight:900;line-height:.92;letter-spac
 #act{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto;padding-top:14px}#act button,#next{min-height:72px;border:4px solid var(--ink);border-radius:8px;font-size:1.5rem;font-weight:900;letter-spacing:-.05em;box-shadow:0 6px 0 var(--ink)}#run{background:var(--paper)}#sign,#next{background:var(--red);color:#fff}#next{margin-top:auto}#after+*,#desk+#act+#next{margin-top:14px}#act button:active,#act .lit,#next:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
 
 #pic{display:block;width:min(100%,calc(64dvh*.8));margin:0 auto;border:4px solid var(--ink);border-radius:8px}#missHead{margin-top:28px;font-size:1.5rem;font-weight:900;letter-spacing:-.05em}#miss li{padding:11px 0;border-top:3px solid var(--ink)}#miss b{font-size:1.1rem;font-weight:900;color:#b3160b}#miss p{font-weight:600}.fine{margin-top:14px;font-weight:500}
+#miss a{display:inline-flex;align-items:center;min-height:44px;font-weight:800}
 @media(min-width:800px){#play{min-height:0}#act{margin-top:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

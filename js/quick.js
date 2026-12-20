@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id), KEY = 'kolong-quick-v1', calm = mat
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const face = (id, mood) => `../kolong/friends/${id}-${mood}.webp`, show = id => { for (const m of document.querySelectorAll('main')) m.hidden = m.id !== id; $(id).focus({ preventScroll: true }); scrollTo(0, 0); };
 const bestOf = () => { try { return Math.max(0, Math.floor(Number(localStorage.getItem(KEY)) || 0)); } catch { return 0; } }, rival = /^#b=(\d{1,3})$/.test(location.hash) ? +location.hash.slice(3) : 0;
+// what to practise in the workbook after losing a home of this kind (skills of kolong-money/js/drill.js)
+const LEARN = { erased: 'deed', other: 'deed', trust: 'deed', sameDay: 'order', after: 'order', tax: 'order', stuck: 'order', crowd: 'got', lateReport: 'day' };
 let d, round = 0, score = 0, lives = 3, saved = 0, missed = [], open = false, due = 0, left = 0, tick = 0;
 
 function opening() { cancelAnimationFrame(tick); open = false; $('best').textContent = [rival ? `친구 기록 ${rival}집` : '', bestOf() ? `내 최고 ${bestOf()}집` : ''].filter(Boolean).join(', '); show('start'); }
@@ -35,7 +37,7 @@ function answer(sign) {
 function finish() {
   const old = bestOf(), g = gradeOf(score); if (score > old) try { localStorage.setItem(KEY, score); } catch { /* private window */ }
   show('end'); $('pic').ariaLabel = `${score}집 통과. ${g[3]}. ${g[4]}`; paint($('pic'), score > old && old > 0);
-  $('miss').replaceChildren(...missed.map(m => el('li', {}, el('b', {}, m.safe ? '놓친 집' : `${money(m.deposit - m.kept)} 날린 집`), el('p', {}, `${m.why}.`))));
+  $('miss').replaceChildren(...missed.map(m => el('li', {}, el('b', {}, m.safe ? '놓친 집' : `${money(m.deposit - m.kept)} 날린 집`), el('p', {}, `${m.why}.`), el('a', { href: `../kolong-money/school.html#${LEARN[m.kind] || 'safe'}` }, '이거 손으로 풀어 보기'))));
 }
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function paint(c, record) {
