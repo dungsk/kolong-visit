@@ -125,3 +125,57 @@ export function flyer(a, rnd = Math.random) {
 /** 20 for a right call with your own legs, 10 for a lucky guess. */
 export const callScore = (line, said, walked) => said === line.real ? (walked ? 20 : 10) : 0;
 export function townTitle(s) { return s >= 95 ? '중개사가 울고 갔다' : s >= 75 ? '발품으로 속을 일 없음' : s >= 50 ? '반은 믿고 반은 걸었다' : '전단지를 그대로 믿는 코롱이'; }
+
+/* ---------- who gets the money when a home is sold at auction (deed.html) ----------
+   Money in 만원, dates as 'YYYY-MM-DD'. Read on law.go.kr on 2026-12-20: 주택임대차보호법 제3조, 제3조의2, 제3조의3 6항, 제3조의5, 제8조,
+   its 시행령 제10조, 제11조 with every amendment since 2010, 국세기본법 제35조, 지방세기본법 제71조.
+   Left out on purpose: auction costs, wages, provisional seizure. */
+// the table that counts is the one in force when the first mortgage was registered. [from, deposit limits, protected amounts] for the four tiers
+export const SMALL = [
+  ['2010-07-26', [7500, 6500, 5500, 4000], [2500, 2200, 1900, 1400]], ['2014-01-01', [9500, 8000, 6000, 4500], [3200, 2700, 2000, 1500]],
+  ['2016-03-31', [10000, 8000, 6000, 5000], [3400, 2700, 2000, 1700]], ['2018-09-18', [11000, 10000, 6000, 5000], [3700, 3400, 2000, 1700]],
+  ['2021-05-11', [15000, 13000, 7000, 6000], [5000, 4300, 2300, 2000]], ['2023-02-21', [16500, 14500, 8500, 7500], [5500, 4800, 2800, 2500]]];
+// some cities changed tier: the tier of each place in each of the six tables
+export const PLACES = [['seoul', '서울', [0, 0, 0, 0, 0, 0]], ['inner', '인천, 수원, 성남, 고양, 부천처럼 과밀억제권역', [1, 1, 1, 1, 1, 1]], ['yongin', '용인', [2, 2, 2, 1, 1, 1]], ['hwaseong', '화성', [3, 3, 3, 1, 1, 1]], ['sejong', '세종', [3, 3, 2, 1, 1, 1]], ['gimpo', '김포', [2, 2, 2, 2, 1, 1]],
+  ['metro', '부산, 대구, 광주, 대전, 울산 (군 빼고)', [2, 2, 2, 2, 2, 2]], ['ansan', '안산, 경기 광주', [2, 2, 2, 2, 2, 2]], ['paju', '파주', [3, 3, 3, 2, 2, 2]], ['icheon', '이천, 평택', [3, 3, 3, 3, 2, 2]], ['other', '그 밖의 지역', [3, 3, 3, 3, 3, 3]]];
+/** { limit, share } for the date of the first mortgage. No mortgage: today's table. Before the oldest table here: null. */
+export function smallRule(place, date) {
+  const i = date ? SMALL.findLastIndex(r => r[0] <= date) : SMALL.length - 1; if (i < 0) return null;
+  const tier = PLACES.find(p => p[0] === place)[2][i]; return { limit: SMALL[i][1][tier], share: SMALL[i][2][tier], from: SMALL[i][0] };
+}
+export const dayAfter = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10); };
+/** From when a tenant can stand against others: midnight after both moving in and reporting it. */
+export const standsFrom = t => t.moved && t.reported ? dayAfter(t.moved > t.reported ? t.moved : t.reported) : null;
+// a place in the line. A right that starts at midnight comes before everything registered in the daytime of that day
+function place(c) {
+  if (c.kind === 'mortgage') return c.date + ' 2';
+  if (c.kind === 'tax') return c.date + ' 1'; // a right has to be older than the tax day, the same day is too late
+  const from = standsFrom(c); if (!from || !c.stamped) return null;
+  return c.stamped < from ? from + ' 0' : c.stamped + ' 2';
+}
+// claims: mortgage { who, amount, date } | tax { who, amount, date (법정기일), own (levied on this very home) } | tenant { who, amount, moved, reported, stamped, registered (임차권등기 day), void (signed with someone who had no right) }
+export function auction({ price, region = 'seoul', claims }) {
+  const rows = claims.map((c, i) => ({ ...c, i, got: 0, small: 0 })), steps = []; let left = price;
+  const pay = (r, sum, why) => { sum = Math.max(0, Math.min(sum, r.amount - r.got, left)); if (!sum) return 0; r.got += sum; left -= sum; steps.push({ i: r.i, sum, why, left }); return sum; };
+  const first = rows.filter(r => r.kind === 'mortgage').map(r => r.date).sort()[0], rule = smallRule(region, first), barred = rows.map(r => r.registered).filter(Boolean).sort()[0];
+  // 1. tenants with a small deposit take a part before everybody, all of them together at most half of the price
+  const small = rule ? rows.filter(r => r.kind === 'tenant' && !r.void && standsFrom(r) && r.amount <= rule.limit && !(barred && !r.registered && r.moved > barred)) : [];
+  const want = small.map(r => Math.min(r.amount, rule.share)), sum = want.reduce((a, b) => a + b, 0), half = Math.floor(price / 2);
+  small.forEach((r, k) => { r.small = pay(r, sum > half ? Math.floor(want[k] * half / sum) : want[k], 'small'); });
+  // 2. taxes levied on this home
+  const own = rows.filter(r => r.kind === 'tax' && r.own); for (const r of own) pay(r, r.amount, 'own');
+  // 3. everybody else by date. Equal places share by what is still owed
+  const line = rows.filter(r => !r.void && !(r.kind === 'tax' && r.own) && place(r)).map(r => ({ r, at: place(r) })).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+  for (let a = 0, b; a < line.length; a = b) {
+    for (b = a + 1; b < line.length && line[b].at === line[a].at;) b++;
+    const tie = line.slice(a, b).map(x => x.r), owed = tie.map(r => r.amount - r.got), all = owed.reduce((x, y) => x + y, 0), pot = left;
+    tie.forEach((r, k) => pay(r, all > pot ? Math.floor(owed[k] * pot / all) : owed[k], 'line'));
+  }
+  // 4. a tenant whose stamp is older than the tax on this home takes that tax's money instead; nobody else is touched
+  for (const t of own.toSorted((x, y) => x.date < y.date ? 1 : -1)) for (const { r, at } of line) if (r.kind === 'tenant' && at < t.date + ' 1') {
+    const move = Math.min(t.got, r.amount - r.got); if (move > 0) { t.got -= move; r.got += move; steps.push({ i: r.i, sum: move, why: 'swap', from: t.i, left }); }
+  }
+  // a tenant who stood there before the first mortgage may stay until the new owner pays the rest
+  for (const r of rows) { const from = r.kind === 'tenant' && !r.void && standsFrom(r); r.stays = !!from && (!first || from <= first); }
+  return { rows, steps, left, rule, tooOld: !rule };
+}

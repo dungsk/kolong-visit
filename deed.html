@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>계약서 탐정: 내 보증금을 지켜라</title>
+<meta name="description" content="등기부에서 수상한 줄을 찾아 빨간펜으로 동그라미 치고, 튈지 계약할지 정해요. 집이 경매로 넘어가면 내 돈이 얼마나 남을까요">
+<link rel="canonical" href="https://dungsk.github.io/kolong-visit/deed.html">
+<meta property="og:title" content="계약서 탐정: 내 보증금을 지켜라"><meta property="og:description" content="등기부에 함정이 하나 숨어 있어요. 빨간펜으로 잡아 보세요"><meta property="og:type" content="website"><meta property="og:url" content="https://dungsk.github.io/kolong-visit/deed.html"><meta property="og:image" content="https://dungsk.github.io/kolong-visit/deed-og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e2b96b">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/deed.css">
+<script defer src="../kolong-arcade/stat.js?v=7"></script>
+<script type="module" src="js/deed.js"></script>
+</head>
+<body>
+<main id="home" tabindex="-1">
+<p class="bar"><a href="../kolong/">‹ 평원</a><a href="town.html">동네 임장</a></p>
+<div id="cover"><p id="stampNo">사건 9건</p><h1><span>계약서</span><span class="ring">탐정</span></h1>
+<p id="lead">중개사 말은 달콤하고 함정은 서류에 있어. 수상한 줄에 빨간 동그라미를 치고 내 보증금을 지켜 줘!</p>
+<img id="dog" src="sprites/curious.webp" alt="">
+<button type="button" id="start">첫 사건 열기</button><button type="button" id="own">내 집 넣어 보기</button></div>
+<ol id="files" aria-label="사건 목록"></ol>
+<details><summary>이 게임, 어디까지 진짜야?</summary>
+<p>집과 사람과 은행은 지어냈어요. 돈이 나가는 순서는 진짜 법대로 계산해요. <a href="https://www.law.go.kr/법령/주택임대차보호법" rel="noopener">주택임대차보호법</a>(2026년 1월 2일 시행), <a href="https://www.law.go.kr/법령/주택임대차보호법시행령" rel="noopener">같은 법 시행령</a>, <a href="https://www.law.go.kr/법령/국세기본법/제35조" rel="noopener">국세기본법 제35조</a>, <a href="https://www.law.go.kr/법령/지방세기본법/제71조" rel="noopener">지방세기본법 제71조</a>를 2026년 12월 20일에 읽고 만들었어요.</p>
+<p>경매 비용, 밀린 월급, 가압류, 연체 이자는 뺐어요. 은행은 채권최고액을 다 받아 가는 걸로 쳤고요. 실제로 받는 돈은 다를 수 있어요. 법률 상담이 아니니까 진짜 계약 앞에서는 꼭 전문가에게 물어보세요.</p>
+<p>지금은 전입신고한 다음 날 0시부터 지켜 줘요. 신고하자마자 지켜 주도록 바꾸자는 얘기가 나왔지만, 2026년 12월 20일에 읽은 법은 아직 다음 날이에요.</p></details>
+<details><summary>왜 이런 게임을 만들었냐면</summary>
+<p>나라가 인정한 전세사기 피해자가 2026년 11월 30일까지 4만 2,511건이에요. 다세대주택이 28.2%로 제일 많고, 네 명 중 세 명은 마흔 살이 안 됐어요. <a href="https://www.ksw-news.com/news/articleView.html?idxno=3074447" rel="noopener">국토교통부 발표를 옮긴 한국사회복지저널 기사</a></p>
+<p>등기부는 누구나 떼어 볼 수 있어요. 인터넷으로 보는 데 1,100원이에요. 2026년 11월 23일에 700원에서 올랐어요. <a href="https://www.law.go.kr/법령/등기사항증명서등수수료규칙" rel="noopener">등기사항증명서 등 수수료규칙</a></p></details>
+<footer><a href="./">임장노트</a> <a href="../kolong-money/can.html">깡통 계산기</a> <a href="../kolong-money/papers.html">계약서에서 네 줄만</a></footer>
+</main>
+
+<main id="case" tabindex="-1" hidden>
+<header><button type="button" class="quit">‹ 사건철</button><b id="caseNo"></b><span id="ink" role="img"></span></header>
+<div id="talk"><h2 id="caseName"></h2><p id="facts"></p><p id="agent"></p></div>
+<div id="tabs" role="group" aria-label="서류 고르기"></div>
+<div id="paper"></div>
+<div id="hand"><img id="face" alt=""><p id="say" role="status"></p><button type="button" id="none">수상한 줄 없다</button><button type="button" id="decide" hidden>이제 결정하기</button></div>
+</main>
+
+<main id="choose" tabindex="-1" hidden>
+<header><button type="button" class="quit">‹ 사건철</button><b>도장 찍을 시간</b></header>
+<div id="deal"><h2>주택임대차 계약서</h2><dl id="dealFacts"></dl><div id="clause"><small>코롱이가 넣고 싶은 특약</small><p id="term"></p></div></div>
+<div id="three"><button type="button" data-k="run"><b>튄다</b><small>다른 집 보러 간다</small></button><button type="button" data-k="term"><b>특약 넣고 계약</b><small>위 줄을 적는다</small></button><button type="button" data-k="sign"><b>그냥 계약</b><small>도장 쾅</small></button></div>
+</main>
+
+<main id="after" tabindex="-1" hidden>
+<header><button type="button" class="quit">‹ 사건철</button><b id="afterNo"></b></header>
+<div id="sale"><p id="when"></p><p id="pot"></p><div id="coins" aria-hidden="true"></div></div>
+<ol id="line"></ol>
+<div id="end" hidden><p id="kept" role="status"></p><b id="seal" aria-hidden="true"></b><p id="word"></p><p id="law"></p><button type="button" id="next"></button></div>
+</main>
+
+<main id="report" tabindex="-1" hidden>
+<div id="sheet"><p>사건 수첩</p><h2 id="grade"></h2><p id="sum"></p><ul id="book"></ul><img id="repFace" alt=""></div>
+<button type="button" id="send">수첩 자랑하기</button><button type="button" id="calcToo">진짜 내 집 넣어 보기</button><button type="button" class="quit plain">사건철로</button>
+</main>
+
+<main id="calc" tabindex="-1" hidden>
+<header><button type="button" class="quit">‹ 사건철</button><b>내 집 넣어 보기</b></header>
+<form id="form" autocomplete="off">
+<p id="calcLead">집이 경매로 넘어가면 나는 얼마를 받을까? 처음 숫자는 예시야. 등기부를 보면서 바꿔 봐. 넣은 값은 저장하지도 보내지도 않아.</p>
+<fieldset><legend>집</legend><label>어디에 있어?<select id="region"></select></label><label>집값 (만 원)<input id="worth" inputmode="numeric" maxlength="14"><small></small></label><label>경매에서 집값의 <b id="pctSay"></b>에 팔리면<input id="pct" type="range" min="40" max="110" step="5" value="80"></label></fieldset>
+<fieldset><legend>나</legend><label>내 보증금 (만 원)<input id="mine" inputmode="numeric" maxlength="14"><small></small></label><div class="three"><label>이사한 날<input id="moved" type="date"></label><label>전입신고<input id="reported" type="date"></label><label>확정일자<input id="stamped" type="date"></label></div></fieldset>
+<fieldset><legend>을구에 있는 근저당</legend><div id="loans"></div><button type="button" id="addLoan" class="plain">근저당 한 줄 더</button></fieldset>
+<fieldset><legend>다른 세입자 (다가구)</legend><div id="tenants"></div><button type="button" id="addTenant" class="plain">세입자 한 명 더</button></fieldset>
+</form>
+<div id="ansTop" role="status"><p id="ansWhen"></p><p id="ansBig"></p></div>
+<section id="answer"><div id="ansCoins" aria-hidden="true"></div><ol id="ansLine"></ol><ul id="notes"></ul></section>
+<p id="calcFine">경매 비용, 밀린 세금과 월급, 가압류, 신탁, 임차권등기는 빼고 셌어요. 근저당이 여러 개면 제일 먼저 잡힌 날짜의 소액임차인 표를 썼어요. 같은 날 확정일자와 근저당이 겹치면 빚 크기대로 나눈다고 봤어요. 법률 상담이 아니에요.</p>
+</main>
+</body>
+</html>
