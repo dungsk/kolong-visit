@@ -2,6 +2,7 @@
 // The order and the sums are auction() in core.js, the cases are in deeds.js. Saved on this device: how each case ended.
 import { auction, money, readMoney, PLACES, standsFrom } from './core.js';
 import { CASES, outcome, ending } from './deeds.js';
+import { pic } from '../../kolong/js/friends.js';
 
 const $ = id => document.getElementById(id), KEY = 'kolong-deed-v1', calm = matchMedia('(prefers-reduced-motion:reduce)').matches, WORD = { solved: '해결', safe: '무사', missed: '놓침', lost: '당함' };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -70,7 +71,7 @@ const WHY = { small: '보증금이 적어서 맨 먼저', own: '이 집에 매�
 /** The queue, drawn once. step(s) pays one step of it, finish() says who is left with nothing. */
 function queue(list, coins, r, price, name, dog) {
   const order = [...new Set([...r.steps.map(s => s.i), ...r.rows.map(x => x.i)])], now = r.rows.map(() => 0), why = r.rows.map(() => new Set()), li = [], bit = []; coins.replaceChildren();
-  list.replaceChildren(...order.map(i => { const x = r.rows[i], me = i === r.mine, fill = el('i'), small = el('small'), sum = el('span', { textContent: money(x.amount) }); li[i] = { fill, small, sum }; return el('li', { className: me ? 'me' : '' }, ...(me && dog ? [el('img', { src: face('front'), alt: '' })] : []), el('b', { textContent: me ? name : x.who }), sum, small, el('u', {}, fill)); }));
+  list.replaceChildren(...order.map(i => { const x = r.rows[i], me = i === r.mine, fill = el('i'), small = el('small'), sum = el('span', { textContent: money(x.amount) }); li[i] = { fill, small, sum }; return el('li', { className: me ? 'me' : '' }, ...(me ? [el('img', { src: dog ? face('front') : pic('mungchi', 'cry'), alt: '' })] : []), el('b', { textContent: me ? name : x.who }), sum, small, el('u', {}, fill)); }));
   const give = (i, sum) => {
     now[i] += sum; if (!bit[i]) { bit[i] = el('i', { className: i === r.mine ? 'me' : '' }); coins.append(bit[i]); void bit[i].offsetWidth; }
     bit[i].style.width = `${now[i] / price * 100}%`; li[i].fill.style.width = `${now[i] / r.rows[i].amount * 100}%`; li[i].sum.textContent = now[i] ? `${money(now[i])} 받음` : '0원';

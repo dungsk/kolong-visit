@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>번개 등기부</title>
+<meta name="description" content="너 사장이 집을 막 들이밀어요. 시간 안에 도장을 찍을지 튈지 정해요. 세 번 당하면 끝">
+<link rel="canonical" href="https://dungsk.github.io/kolong-visit/quick.html">
+<meta property="og:title" content="번개 등기부"><meta property="og:description" content="이 집, 도장 찍어? 튀어? 세 번 당하면 끝"><meta property="og:type" content="website"><meta property="og:url" content="https://dungsk.github.io/kolong-visit/quick.html"><meta property="og:image" content="https://dungsk.github.io/kolong-visit/img/quick-og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffd21f">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/quick.css">
+<script defer src="../kolong-arcade/stat.js?v=7"></script>
+<script type="module" src="js/quick.js"></script>
+</head>
+<body>
+<main id="start" tabindex="-1">
+<p class="bar"><a href="../kolong/">‹ 평원</a><a href="deed.html">계약서 탐정</a></p>
+<h1>번개<br>등기부</h1><img id="fox" src="../kolong/friends/neo-smug.webp" alt="">
+<p id="lead">너 사장이 집을 막 들이밀어. 좋은 집이면 도장, 이상하면 튀어. 세 번 틀리면 끝이야.</p>
+<ol id="rules"><li><b>집이 망하면 집값의 80%에 팔려.</b> 나보다 먼저 온 빚이랑 내 보증금을 더해서 그걸 넘으면 튀어.</li><li><b>집주인이랑 온 사람이 다르면 튀어.</b></li><li><b>날짜를 봐.</b> 내 전입신고는 다음 날부터 힘이 생겨.</li></ol>
+<button type="button" id="go" class="big">집 보러 가기</button><p id="best"></p>
+</main>
+<main id="play" tabindex="-1" hidden>
+<div id="top"><b id="count"></b><div id="time"><i></i></div><span id="lives" role="img"></span></div>
+<div id="talk"><img id="neo" alt=""><p id="say"></p></div>
+<div id="desk"><article id="slip"><div id="sum"><p>집값<b id="price"></b></p><p>내 보증금<b id="dep"></b></p></div><dl id="rows"></dl><b id="stamp" aria-hidden="true"></b></article>
+<div id="after" role="status" hidden><h2 id="word"></h2><div id="pot" aria-hidden="true"></div><p id="potSay"></p><p id="why"></p></div></div>
+<div id="act"><button type="button" id="run">튀어</button><button type="button" id="sign">도장 쾅</button></div>
+<button type="button" id="next" hidden>다음 집</button>
+</main>
+<main id="end" tabindex="-1" hidden>
+<p class="bar"><button type="button" id="home">‹ 처음</button><a href="../kolong-saju/test.html">다른 테스트</a></p>
+<canvas id="pic" role="img"></canvas>
+<button type="button" id="send" class="big">친구한테 덤비라고 하기</button><button type="button" id="again" class="big dark">한 판 더</button>
+<h2 id="missHead">틀린 집</h2><ol id="miss"></ol>
+<p class="fine">집과 사람은 지어냈어. 돈이 나가는 순서는 <a href="deed.html">계약서 탐정</a>이랑 똑같이 계산해. 경매 비용과 소송은 뺐으니까 진짜 계약 앞에서는 꼭 전문가한테 물어봐.</p>
+</main>
+</body>
+</html>

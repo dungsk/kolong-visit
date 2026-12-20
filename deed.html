@@ -18,9 +18,9 @@
 <main id="home" tabindex="-1">
 <p class="bar"><a href="../kolong/">‹ 평원</a><a href="town.html">동네 임장</a></p>
 <div id="cover"><p id="stampNo">사건 9건</p><h1><span>계약서</span><span class="ring">탐정</span></h1>
-<p id="lead">중개사 말은 달콤하고 함정은 서류에 있어. 수상한 줄에 빨간 동그라미를 치고 내 보증금을 지켜 줘!</p>
+<p id="lead">너 사장 말은 달콤하고 함정은 서류에 있어. 수상한 줄에 빨간 동그라미를 치고 내 보증금을 지켜 줘!</p>
 <img id="dog" src="sprites/curious.webp" alt="">
-<button type="button" id="start">첫 사건 열기</button><button type="button" id="own">내 집 넣어 보기</button></div>
+<button type="button" id="start">첫 사건 열기</button><button type="button" id="own">내 집 넣어 보기</button><a id="toQuick" href="quick.html">15초 안에 고르는 번개 등기부</a></div>
 <ol id="files" aria-label="사건 목록"></ol>
 <details><summary>이 게임, 어디까지 진짜야?</summary>
 <p>집과 사람과 은행은 지어냈어요. 돈이 나가는 순서는 진짜 법대로 계산해요. <a href="https://www.law.go.kr/법령/주택임대차보호법" rel="noopener">주택임대차보호법</a>(2026년 1월 2일 시행), <a href="https://www.law.go.kr/법령/주택임대차보호법시행령" rel="noopener">같은 법 시행령</a>, <a href="https://www.law.go.kr/법령/국세기본법/제35조" rel="noopener">국세기본법 제35조</a>, <a href="https://www.law.go.kr/법령/지방세기본법/제71조" rel="noopener">지방세기본법 제71조</a>를 2026년 12월 20일에 읽고 만들었어요.</p>
@@ -34,7 +34,7 @@
 
 <main id="case" tabindex="-1" hidden>
 <header><button type="button" class="quit">‹ 사건철</button><b id="caseNo"></b><span id="ink" role="img"></span></header>
-<div id="talk"><h2 id="caseName"></h2><p id="facts"></p><p id="agent"></p></div>
+<div id="talk"><h2 id="caseName"></h2><p id="facts"></p><div id="neo"><img src="../kolong/friends/neo-smug.webp" alt="너 사장"><p id="agent"></p></div></div>
 <div id="tabs" role="group" aria-label="서류 고르기"></div>
 <div id="paper"></div>
 <div id="hand"><img id="face" alt=""><p id="say" role="status"></p><button type="button" id="none">수상한 줄 없다</button><button type="button" id="decide" hidden>이제 결정하기</button></div>
